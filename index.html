@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chore Tracker">
+<meta name="theme-color" content="#6C63E8">
+<title>Kids Chore Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --page-bg:#EEF0FB;
+    --card-bg:#FFFFFF;
+    --ink:#2D3142;
+    --ink-soft:#8B8FA3;
+    --header-a:#6C7CF5;
+    --header-b:#8B4FE0;
+    --points-a:#FF7A5C;
+    --points-b:#FF5E7E;
+    --track-off:#DEE1EE;
+    --shadow: 0 4px 14px rgba(45,49,66,0.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family: -apple-system, "SF Pro Rounded", "SF Pro Text", "Segoe UI Rounded", "Segoe UI", ui-rounded, system-ui, Roboto, sans-serif;
+    background:var(--page-bg);
+    color:var(--ink);
+    min-height:100vh;
+    padding-bottom:40px;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-weight:800; letter-spacing:-0.02em; margin:0;}
+  button{font-family:inherit; cursor:pointer;}
+
+  /* Header */
+  .app-header{
+    background:linear-gradient(120deg, var(--header-a), var(--header-b));
+    padding:22px 16px 14px 16px;
+    text-align:center;
+  }
+  .app-title{
+    color:#fff; font-size:19px; font-weight:800; letter-spacing:-0.01em;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+
+  /* Tabs */
+  .tabs{
+    display:flex; gap:8px; padding:12px 12px 0 12px; margin-top:-8px;
+    background:linear-gradient(120deg, var(--header-a), var(--header-b));
+    overflow-x:auto;
+  }
+  .tab-btn{
+    flex:1; min-width:84px; border:none; border-radius:14px 14px 0 0;
+    padding:10px 8px 12px 8px; font-weight:700; font-size:13px;
+    display:flex; align-items:center; justify-content:center; gap:5px;
+    background:rgba(255,255,255,0.18); color:#fff;
+    transition:background .15s ease, color .15s ease;
+    white-space:nowrap;
+  }
+  .tab-btn.active{ background:var(--page-bg); color:var(--tab-color, #2D3142); }
+  .tab-btn .tab-emoji{ font-size:14px; }
+
+  /* Points hero */
+  .points-hero{
+    margin:18px 16px 6px 16px;
+    border-radius:22px;
+    padding:20px;
+    background:linear-gradient(120deg, var(--points-a), var(--points-b));
+    color:#fff;
+    display:flex; align-items:center; justify-content:space-between;
+    box-shadow:0 10px 24px rgba(255,94,126,0.28);
+    position:relative;
+  }
+  .points-hero .label{ font-size:13px; font-weight:700; opacity:0.92; }
+  .points-hero .value{ font-size:40px; font-weight:900; line-height:1.15; }
+  .points-hero .sub{ font-size:12px; font-weight:700; opacity:0.85; }
+  .points-hero .trophy{
+    width:56px; height:56px; border-radius:50%;
+    background:rgba(255,255,255,0.22);
+    display:flex; align-items:center; justify-content:center;
+    font-size:26px; flex-shrink:0;
+  }
+  .points-hero.bump .trophy{ animation:pop .35s ease; }
+  @keyframes pop{ 0%{transform:scale(1);} 40%{transform:scale(1.25);} 100%{transform:scale(1);} }
+
+  .section-label{
+    padding:0 20px; margin:20px 0 10px 0;
+    font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--ink-soft);
+  }
+
+  /* Chore list */
+  .card-list{ display:flex; flex-direction:column; gap:12px; padding:0 16px; }
+
+  .chore-card{
+    background:var(--card-bg); border:none; border-radius:18px;
+    padding:12px 14px; box-shadow:var(--shadow);
+    display:flex; align-items:center; gap:12px;
+    text-align:left; width:100%;
+    transition:transform .1s ease, box-shadow .1s ease;
+  }
+  .chore-card:active{ transform:scale(0.98); }
+  .chore-card.off .icon-badge{ opacity:0.55; }
+  .chore-card.off .name{ opacity:0.55; }
+
+  .icon-badge{
+    width:44px; height:44px; border-radius:14px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:20px;
+  }
+  .chore-info{ flex:1; min-width:0; }
+  .chore-info .name{ font-weight:800; font-size:15px; line-height:1.25; }
+  .chore-info .pts{ font-size:12px; font-weight:700; color:var(--ink-soft); margin-top:2px; }
+
+  .switch{
+    width:48px; height:28px; border-radius:20px; background:var(--track-off);
+    position:relative; flex-shrink:0;
+    transition:background .15s ease;
+  }
+  .switch .knob{
+    position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%;
+    background:#fff; box-shadow:0 2px 4px rgba(0,0,0,0.18);
+    transition:left .15s ease;
+  }
+  .chore-card.on .switch{ background:var(--accent, #6C7CF5); }
+  .chore-card.on .switch .knob{ left:23px; }
+
+  .empty-state{
+    margin:10px 16px; padding:24px; border-radius:18px; background:#fff;
+    box-shadow:var(--shadow); text-align:center; color:var(--ink-soft); font-weight:600;
+  }
+
+  .panel{
+    margin:22px 16px 0 16px; padding:16px; border-radius:18px; background:#fff;
+    box-shadow:var(--shadow);
+  }
+  .panel h3{ font-size:14px; margin-bottom:10px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.05em;}
+  .adjust-row{ display:flex; gap:8px; }
+  .adjust-row input{
+    flex:1; border:2px solid #EEF0FB; border-radius:12px; padding:12px 14px;
+    font-size:15px; font-weight:700; color:var(--ink); background:#FAFAFF;
+  }
+  .adjust-row input:focus{ outline:none; border-color:var(--header-a); }
+  .btn{
+    border:none; border-radius:12px; padding:12px 18px; font-weight:800; font-size:14px;
+    color:#fff; transition:transform .1s ease;
+  }
+  .btn:active{ transform:scale(0.97); }
+  .btn.primary{ background:linear-gradient(120deg, var(--header-a), var(--header-b)); }
+  .btn.warn{ background:linear-gradient(120deg, var(--points-a), var(--points-b)); }
+  .btn.ghost{ background:#F1F1F8; color:var(--ink); }
+  .btn.block{ width:100%; margin-top:10px; }
+
+  .reset-row{ display:flex; justify-content:flex-end; margin:16px 16px 0 16px; }
+
+  /* Settings overlay */
+  .overlay{
+    position:fixed; inset:0; background:rgba(45,49,66,0.55);
+    display:none; align-items:flex-end; justify-content:center; z-index:50;
+  }
+  .overlay.show{ display:flex; }
+  .sheet{
+    background:var(--page-bg); width:100%; max-width:520px; max-height:92vh; overflow-y:auto;
+    border-radius:24px 24px 0 0; padding:16px 16px 30px 16px;
+    animation:slideup .2s ease;
+  }
+  @keyframes slideup{ from{ transform:translateY(30px); opacity:0;} to{ transform:translateY(0); opacity:1;} }
+  .sheet-header{ display:flex; align-items:center; justify-content:space-between; padding:6px 4px 14px 4px; }
+  .sheet-header h2{ font-size:18px; }
+  .close-btn{
+    width:34px; height:34px; border-radius:12px; border:none; background:#fff;
+    box-shadow:var(--shadow); font-size:15px; font-weight:800;
+  }
+
+  .settings-section{ background:#fff; border-radius:18px; padding:14px; margin-bottom:14px; box-shadow:var(--shadow); }
+  .settings-section h3{ font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin-bottom:10px;}
+  .name-field{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .name-field .swatch{ width:13px; height:13px; border-radius:50%; flex-shrink:0; }
+  .name-field input{
+    flex:1; border:2px solid #EEF0FB; border-radius:12px; padding:10px 12px; font-size:14px;
+    font-weight:700; background:#FAFAFF; color:var(--ink);
+  }
+  .name-field input:focus{ outline:none; border-color:var(--header-a); }
+
+  .item-row{
+    display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #F2F2F8;
+  }
+  .item-row:last-child{ border-bottom:none; }
+  .item-row .item-emoji{ font-size:19px; width:26px; text-align:center; }
+  .item-row .item-info{ flex:1; min-width:0; }
+  .item-row .item-info .n{ font-weight:800; font-size:14px; }
+  .item-row .item-info .p{ font-size:12px; color:var(--ink-soft); font-weight:700; }
+  .item-row .actions{ display:flex; gap:6px; }
+  .icon-btn{
+    width:32px; height:32px; border-radius:10px; border:none; background:#F1F1F8;
+    font-size:14px; display:flex; align-items:center; justify-content:center;
+  }
+  .icon-btn.danger{ background:#FFE7E7; }
+
+  .danger-zone{ background:#FFF1F1; }
+  .danger-zone .btn{ background:linear-gradient(120deg, var(--points-a), var(--points-b)); }
+
+  /* Modal */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(45,49,66,0.6); z-index:60;
+    display:none; align-items:center; justify-content:center; padding:20px;
+  }
+  .modal-backdrop.show{ display:flex; }
+  .modal-box{
+    background:#fff; border-radius:20px; padding:20px; width:100%; max-width:360px;
+    animation:slideup .18s ease;
+  }
+  .modal-box h3{ font-size:16px; margin-bottom:14px; }
+  .field{ margin-bottom:12px; }
+  .field label{ display:block; font-size:11px; font-weight:800; color:var(--ink-soft); margin-bottom:5px; text-transform:uppercase; letter-spacing:.05em;}
+  .field input{
+  .field textarea{
+  width:100%;
+  border:2px solid #EEF0FB;
+  border-radius:12px;
+  padding:11px 12px;
+  font-size:14px;
+  font-weight:700;
+  background:#FAFAFF;
+  color:var(--ink);
+  resize:vertical;
+}
+
+.field textarea:focus{
+  outline:none;
+  border-color:var(--header-a);
+}
+    width:100%; border:2px solid #EEF0FB; border-radius:12px; padding:11px 12px; font-size:15px;
+    font-weight:700; background:#FAFAFF; color:var(--ink);
+  }
+  .field input:focus{ outline:none; border-color:var(--header-a); }
+  .modal-actions{ display:flex; gap:10px; margin-top:16px; }
+  .modal-actions .btn{ flex:1; }
+  .modal-text{ font-size:13px; color:var(--ink-soft); font-weight:600; line-height:1.4; margin-bottom:6px;}
+
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:#fff; padding:10px 18px; border-radius:14px;
+    font-weight:700; font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s ease, bottom .2s ease;
+    z-index:80;
+  }
+  .toast.show{ opacity:1; bottom:30px; }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<div class="overlay" id="settingsOverlay">
+  <div class="sheet" id="settingsSheet"></div>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "kct_data_v2";
+
+  var PALETTE = ["#FF6B6B","#2FBFC4","#E0B400","#8B5CF6","#FF9640","#3FB65F","#FF6FA1","#4C86F0"];
+  var TINT = ["#FFE7E7","#DFF7F7","#FFF3D0","#EEE7FE","#FFE9D6","#E1F7E6","#FFE3ED","#E2ECFE"];
+  var PENALTY_ACCENT = ["#E0483B","#B94FBF","#D9822E","#A15353"];
+  var PENALTY_TINT = ["#FBE1DF","#F3E1F5","#FBE7D3","#F1DEDE"];
+
+  function uid(){ return Math.random().toString(36).slice(2,10); }
+
+  function defaultData(){
+    return {
+      kids: [
+        { id:"k1", name:"Kid 1", color:"#FF6B6B", emoji:"☀️", total:0, switches:{} },
+        { id:"k2", name:"Kid 2", color:"#2FBFC4", emoji:"🌙", total:0, switches:{} }
+      ],
+      chores: [
+        { id:uid(), name:"Make Bed", points:5, emoji:"🛏️" },
+        { id:uid(), name:"Help with Dishes", points:5, emoji:"🍽️" },
+        { id:uid(), name:"Practice", points:10, emoji:"⚽" },
+        { id:uid(), name:"Exercise / Play Outdoors", points:10, emoji:"🛝" },
+        { id:uid(), name:"Tidy Room", points:10, emoji:"🧸" },
+        { id:uid(), name:"Cleanup After Eating", points:5, emoji:"🧹" },
+        { id:uid(), name:"Help Clean Living Room", points:10, emoji:"🛋️" },
+        { id:uid(), name:"Homework", points:15, emoji:"📚" },
+		{ id:uid(), name:"Put uniform away", points:5, emoji:"👔" },
+		{ id:uid(), name:"Dirty clothes in laundry", points:5, emoji:"👕" },
+		{ id:uid(), name:"Lunchbox in sink", points:5, emoji:"🍱️" }
+      ],
+      penalties: [
+        { id:uid(), name:"Not Eating Vegetables/Fruits", points:-10, emoji:"🥦" },
+        { id:uid(), name:"Too Much Screen Time", points:-20, emoji:"📱" }
+      ],
+      activeTab: "k1",
+	  rewardSettings: {
+       targetScore: 500,
+       rewards: [
+    "🍦 Ice Cream",
+    "🎬 Movie Night",
+    "🧸 New Toy",
+	"🍫 Chocolate",
+	"🍪 Snacks"
+  ]
+}
+    };
+  }
+
+  var data = load();
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return defaultData();
+      var parsed = JSON.parse(raw);
+      if(!parsed.kids || !parsed.chores) return defaultData();
+      parsed.kids.forEach(function(k){ if(!k.emoji) k.emoji = "⭐"; });
+	  if(!parsed.rewardSettings){
+  parsed.rewardSettings = {
+    targetScore: 500,
+    rewards: [
+      "🍦 Ice Cream",
+      "🎬 Movie Night",
+      "🧸 New Toy",
+	  "🍫 Chocolate",
+	  "🍪 Snacks"
+    ]
+  };
+}
+      return parsed;
+    }catch(e){
+      return defaultData();
+    }
+  }
+
+  function save(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }catch(e){
+      showToast("Couldn't save — storage full?");
+    }
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, function(c){
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+
+  function getKid(id){
+    for(var i=0;i<data.kids.length;i++){ if(data.kids[i].id===id) return data.kids[i]; }
+    return data.kids[0];
+  }
+
+  function showToast(msg){
+    var t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function(){ t.classList.remove("show"); }, 1600);
+  }
+
+  /* ---------- Rendering ---------- */
+
+  function render(){
+    var app = document.getElementById("app");
+    var kid = getKid(data.activeTab);
+
+    var html = "";
+    html += '<div class="app-header"><div class="app-title">🏆 Kids Chore Tracker</div></div>';
+
+    html += '<div class="tabs">';
+    data.kids.forEach(function(k){
+      var active = k.id===data.activeTab ? " active" : "";
+      html += '<button class="tab-btn'+active+'" style="--tab-color:'+k.color+'" data-tab="'+k.id+'"><span class="tab-emoji">'+k.emoji+'</span>'+escapeHtml(k.name)+'</button>';
+    });
+    html += '<button class="tab-btn" data-tab="__settings"><span class="tab-emoji">⚙️</span>Settings</button>';
+    html += '</div>';
+
+    html += '<div class="points-hero" id="pointsHero">';
+    html += '  <div><div class="label">Total Points</div><div class="value">'+kid.total+'</div><div class="sub">pts earned</div></div>';
+    html += '  <div class="trophy">🏆</div>';
+    html += '</div>';
+
+    html += '<div class="section-label">Today\'s Chores</div>';
+    html += '<div class="card-list">';
+    if(data.chores.length===0){
+      html += '</div><div class="empty-state">No chores yet. Add some in Settings!</div>';
+    } else {
+      data.chores.forEach(function(c, i){
+        html += choreCardHtml(kid, c, i, false);
+      });
+      html += '</div>';
+	  var rewardTarget = data.rewardSettings.targetScore;
+var progress = Math.min(
+  100,
+  Math.round((kid.total / rewardTarget) * 100)
+);
+
+html += '<div class="panel">';
+html += '<h3>Reward Goal</h3>';
+
+html += '<div style="font-size:18px;font-weight:800;margin-bottom:8px;">';
+html += kid.total + ' / ' + rewardTarget + ' pts';
+html += '</div>';
+
+html += '<div style="height:12px;background:#EEF0FB;border-radius:20px;overflow:hidden;">';
+html += '<div style="height:100%;width:'+progress+'%;background:linear-gradient(120deg,#6C7CF5,#8B4FE0);"></div>';
+html += '</div>';
+
+if(kid.total >= rewardTarget){
+  html += '<div style="margin-top:12px;">';
+  html += '<div style="font-weight:800;color:#3FB65F;margin-bottom:8px;">🎉 Reward Unlocked!</div>';
+
+  html += '<select id="rewardSelect" style="width:100%;padding:12px;border:2px solid #EEF0FB;border-radius:12px;margin-bottom:10px;">';
+
+  data.rewardSettings.rewards.forEach(function(r){
+    html += '<option value="'+r+'">'+r+'</option>';
+  });
+
+  html += '</select>';
+
+  html += '<button class="btn primary block" id="claimRewardBtn">Claim Reward</button>';
+  html += '</div>';
+}
+
+html += '</div>';
+    }
+
+    if(data.penalties.length>0){
+      html += '<div class="section-label">Penalties</div>';
+      html += '<div class="card-list">';
+      data.penalties.forEach(function(p, i){
+        html += choreCardHtml(kid, p, i, true);
+      });
+      html += '</div>';
+    }
+
+    html += '<div class="panel">';
+    html += '  <h3>Manual Point Adjustment</h3>';
+    html += '  <div class="adjust-row">';
+    html += '    <input type="number" id="adjustInput" placeholder="e.g. 5 or -5" inputmode="numeric">';
+    html += '    <button class="btn primary" id="applyAdjust">Apply</button>';
+    html += '  </div>';
+    html += '</div>';
+
+    html += '<div class="reset-row"><button class="btn ghost" id="resetSwitches">↺ Reset Today\'s Switches</button></div>';
+
+    app.innerHTML = html;
+    bindDashboardEvents();
+  }
+
+  function choreCardHtml(kid, item, index, isPenalty){
+    var accent = isPenalty ? PENALTY_ACCENT[index % PENALTY_ACCENT.length] : PALETTE[index % PALETTE.length];
+    var tint = isPenalty ? PENALTY_TINT[index % PENALTY_TINT.length] : TINT[index % TINT.length];
+    var on = !!kid.switches[item.id];
+    var stateClass = on ? "on" : "off";
+    var ptsLabel = (item.points>0? "+":"") + item.points + " pts";
+    return '<button class="chore-card '+stateClass+'" style="--accent:'+accent+'" data-item="'+item.id+'" data-points="'+item.points+'">'
+      + '<div class="icon-badge" style="background:'+tint+'">'+item.emoji+'</div>'
+      + '<div class="chore-info"><div class="name" style="color:'+accent+'">'+escapeHtml(item.name)+'</div><div class="pts">'+ptsLabel+'</div></div>'
+      + '<span class="switch"><span class="knob"></span></span>'
+      + '</button>';
+  }
+
+  function bindDashboardEvents(){
+    document.querySelectorAll(".tab-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var t = btn.getAttribute("data-tab");
+        if(t === "__settings"){ openSettings(); return; }
+        data.activeTab = t;
+        save(); render();
+      });
+    });
+    document.querySelectorAll(".chore-card").forEach(function(card){
+      card.addEventListener("click", function(){
+        toggleItem(card.getAttribute("data-item"), parseInt(card.getAttribute("data-points"),10));
+      });
+    });
+    document.getElementById("applyAdjust").addEventListener("click", applyManualAdjust);
+    document.getElementById("resetSwitches").addEventListener("click", resetTodaySwitches);
+	var claimBtn = document.getElementById("claimRewardBtn");
+
+if(claimBtn){
+  claimBtn.addEventListener("click", function(){
+
+    var reward =
+      document.getElementById("rewardSelect").value;
+
+    showToast("Reward Selected: " + reward);
+
+    // deduct target points after claim
+    var kid = getKid(data.activeTab);
+    kid.total -= data.rewardSettings.targetScore;
+
+    if(kid.total < 0){
+      kid.total = 0;
+    }
+
+    save();
+    render();
+  });
+}
+  }
+
+  function bumpHero(){
+    var hero = document.getElementById("pointsHero");
+    hero.classList.remove("bump");
+    void hero.offsetWidth;
+    hero.classList.add("bump");
+  }
+
+  function toggleItem(itemId, points){
+    var kid = getKid(data.activeTab);
+    var isOn = !!kid.switches[itemId];
+    if(isOn){
+      kid.total -= points;
+      delete kid.switches[itemId];
+    } else {
+      kid.total += points;
+      kid.switches[itemId] = true;
+    }
+    save();
+    render();
+    bumpHero();
+  }
+
+  function applyManualAdjust(){
+    var input = document.getElementById("adjustInput");
+    var val = parseInt(input.value, 10);
+    if(isNaN(val) || val===0){
+      showToast("Enter a number first");
+      return;
+    }
+    var kid = getKid(data.activeTab);
+    kid.total += val;
+    save();
+    render();
+    bumpHero();
+    showToast((val>0?"+":"")+val+" points applied");
+  }
+
+  function resetTodaySwitches(){
+    var kid = getKid(data.activeTab);
+    kid.switches = {};
+    save();
+    render();
+    showToast("Today's switches cleared");
+  }
+
+  /* ---------- Settings sheet ---------- */
+
+  function openSettings(){
+    renderSettings();
+    document.getElementById("settingsOverlay").classList.add("show");
+  }
+  function closeSettings(){
+    document.getElementById("settingsOverlay").classList.remove("show");
+  }
+
+  function renderSettings(){
+    var sheet = document.getElementById("settingsSheet");
+    var html = "";
+    html += '<div class="sheet-header"><h2>Settings</h2><button class="close-btn" id="closeSettings">✕</button></div>';
+
+    html += '<div class="settings-section"><h3>Kid Names</h3>';
+    data.kids.forEach(function(k){
+      html += '<div class="name-field"><span class="swatch" style="background:'+k.color+'"></span>';
+      html += '<input type="text" data-kidname="'+k.id+'" value="'+escapeHtml(k.name)+'" maxlength="20"></div>';
+    });
+    html += '</div>';
+
+    html += '<div class="settings-section"><h3>Chores</h3><div id="choreList">';
+    html += itemListHtml(data.chores, false);
+    html += '</div><button class="btn primary block" id="addChoreBtn">+ Add Chore</button></div>';
+
+    html += '<div class="settings-section"><h3>Penalties</h3><div id="penaltyList">';
+    html += itemListHtml(data.penalties, true);
+    html += '</div><button class="btn primary block" id="addPenaltyBtn">+ Add Penalty</button></div>';
+
+    html += '<div class="settings-section danger-zone"><h3>Danger Zone</h3>';
+	html += '<div class="settings-section">';
+html += '<h3>Reward Milestone</h3>';
+
+html += '<div class="field">';
+html += '<label>Target Score</label>';
+html += '<input type="number" id="rewardTarget" value="'+data.rewardSettings.targetScore+'">';
+html += '</div>';
+
+html += '<div class="field">';
+html += '<label>Reward Options (one per line)</label>';
+
+html += '<textarea id="rewardOptions" style="width:100%;height:120px;padding:12px;border:2px solid #EEF0FB;border-radius:12px;">';
+
+html += data.rewardSettings.rewards.join('\n');
+
+html += '</textarea>';
+html += '</div>';
+
+html += '<button class="btn primary block" id="saveRewardsBtn">';
+html += 'Save Reward Settings';
+html += '</button>';
+
+    html += '<div class="modal-text">Reset all cumulative points for both kids back to zero. This cannot be undone.</div>';
+    html += '<button class="btn block" id="totalResetBtn">Reset All Points</button></div>';
+
+    sheet.innerHTML = html;
+    bindSettingsEvents();
+  }
+
+  function itemListHtml(list, isPenalty){
+    if(list.length===0){
+      return '<div class="modal-text">Nothing here yet.</div>';
+    }
+    var html = "";
+    list.forEach(function(it){
+      var ptsLabel = (it.points>0?"+":"") + it.points + " pts";
+      html += '<div class="item-row">';
+      html += '<div class="item-emoji">'+it.emoji+'</div>';
+      html += '<div class="item-info"><div class="n">'+escapeHtml(it.name)+'</div><div class="p">'+ptsLabel+'</div></div>';
+      html += '<div class="actions">';
+      html += '<button class="icon-btn" data-edit="'+it.id+'" data-kind="'+(isPenalty?"penalty":"chore")+'">✏️</button>';
+      html += '<button class="icon-btn danger" data-del="'+it.id+'" data-kind="'+(isPenalty?"penalty":"chore")+'">🗑️</button>';
+      html += '</div></div>';
+    });
+    return html;
+  }
+
+  function bindSettingsEvents(){
+  var saveRewardsBtn =
+  document.getElementById("saveRewardsBtn");
+
+if(saveRewardsBtn){
+
+  saveRewardsBtn.addEventListener("click", function(){
+
+    data.rewardSettings.targetScore =
+      parseInt(
+        document.getElementById("rewardTarget").value,
+        10
+      ) || 100;
+
+    data.rewardSettings.rewards =
+      document.getElementById("rewardOptions")
+      .value
+      .split("\n")
+      .map(function(x){
+        return x.trim();
+      })
+      .filter(function(x){
+        return x.length;
+      });
+
+    save();
+
+    render();
+    renderSettings();
+
+    showToast("Reward settings saved");
+  });
+}
+    document.getElementById("closeSettings").addEventListener("click", closeSettings);
+
+    document.querySelectorAll("[data-kidname]").forEach(function(inp){
+      inp.addEventListener("change", function(){
+        var k = getKid(inp.getAttribute("data-kidname"));
+        var newName = inp.value.trim();
+        k.name = newName.length ? newName : k.name;
+        save(); render(); renderSettings();
+      });
+    });
+
+    document.getElementById("addChoreBtn").addEventListener("click", function(){
+      openItemModal(null, false);
+    });
+    document.getElementById("addPenaltyBtn").addEventListener("click", function(){
+      openItemModal(null, true);
+    });
+
+    document.querySelectorAll("[data-edit]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var kind = btn.getAttribute("data-kind");
+        var id = btn.getAttribute("data-edit");
+        var list = kind==="penalty" ? data.penalties : data.chores;
+        var item = list.filter(function(x){return x.id===id;})[0];
+        openItemModal(item, kind==="penalty");
+      });
+    });
+
+    document.querySelectorAll("[data-del]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var kind = btn.getAttribute("data-kind");
+        var id = btn.getAttribute("data-del");
+        openConfirmModal(
+          "Delete this " + kind + "?",
+          "This will remove it from both kids' dashboards. Already-earned points stay unchanged.",
+          function(){
+            if(kind==="penalty"){
+              data.penalties = data.penalties.filter(function(x){return x.id!==id;});
+            } else {
+              data.chores = data.chores.filter(function(x){return x.id!==id;});
+            }
+            data.kids.forEach(function(k){ delete k.switches[id]; });
+            save(); render(); renderSettings();
+          }
+        );
+      });
+    });
+
+    document.getElementById("totalResetBtn").addEventListener("click", function(){
+      openConfirmModal(
+        "Reset all points?",
+        "Both kids' cumulative points will go back to zero. This cannot be undone.",
+        function(){
+          data.kids.forEach(function(k){ k.total = 0; k.switches = {}; });
+          save(); render(); renderSettings();
+          showToast("All points reset");
+        }
+      );
+    });
+  }
+
+  /* ---------- Modals ---------- */
+
+  function closeModal(){
+    document.getElementById("modalBackdrop").classList.remove("show");
+    document.getElementById("modalBox").innerHTML = "";
+  }
+
+  function openConfirmModal(title, text, onConfirm){
+    var box = document.getElementById("modalBox");
+    box.innerHTML =
+      '<h3>'+escapeHtml(title)+'</h3>'+
+      '<div class="modal-text">'+escapeHtml(text)+'</div>'+
+      '<div class="modal-actions">'+
+      '<button class="btn ghost" id="modalCancel">Cancel</button>'+
+      '<button class="btn warn" id="modalConfirm">Confirm</button>'+
+      '</div>';
+    document.getElementById("modalBackdrop").classList.add("show");
+    document.getElementById("modalCancel").addEventListener("click", closeModal);
+    document.getElementById("modalConfirm").addEventListener("click", function(){
+      onConfirm();
+      closeModal();
+    });
+  }
+
+  function openItemModal(item, isPenalty){
+    var box = document.getElementById("modalBox");
+    var isEdit = !!item;
+    var title = isEdit ? ("Edit " + (isPenalty?"Penalty":"Chore")) : ("Add " + (isPenalty?"Penalty":"Chore"));
+    var nameVal = isEdit ? item.name : "";
+    var ptsVal = isEdit ? item.points : (isPenalty ? -10 : 5);
+    var emojiVal = isEdit ? item.emoji : (isPenalty ? "⚠️" : "⭐");
+
+    box.innerHTML =
+      '<h3>'+title+'</h3>'+
+      '<div class="field"><label>Name</label><input type="text" id="mName" maxlength="40" value="'+escapeHtml(nameVal)+'" placeholder="e.g. Feed the dog"></div>'+
+      '<div class="field"><label>Points ('+(isPenalty?"negative":"positive")+')</label><input type="number" id="mPoints" value="'+ptsVal+'"></div>'+
+      '<div class="field"><label>Emoji</label><input type="text" id="mEmoji" maxlength="4" value="'+emojiVal+'"></div>'+
+      '<div class="modal-actions">'+
+      '<button class="btn ghost" id="mCancel">Cancel</button>'+
+      '<button class="btn primary" id="mSave">Save</button>'+
+      '</div>';
+
+    document.getElementById("modalBackdrop").classList.add("show");
+    document.getElementById("mCancel").addEventListener("click", closeModal);
+    document.getElementById("mSave").addEventListener("click", function(){
+      var name = document.getElementById("mName").value.trim();
+      var pts = parseInt(document.getElementById("mPoints").value, 10);
+      var emoji = document.getElementById("mEmoji").value.trim() || (isPenalty?"⚠️":"⭐");
+
+      if(!name){ showToast("Give it a name first"); return; }
+      if(isNaN(pts)){ showToast("Enter valid points"); return; }
+
+      var list = isPenalty ? data.penalties : data.chores;
+      if(isEdit){
+        item.name = name; item.points = pts; item.emoji = emoji;
+      } else {
+        list.push({ id: uid(), name:name, points:pts, emoji:emoji });
+      }
+      save(); render(); renderSettings();
+      closeModal();
+    });
+  }
+
+  /* ---------- Init ---------- */
+  render();
+})();
+  if("serviceWorker" in navigator){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+</script>
+</body>
+</html>
